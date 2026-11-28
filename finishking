@@ -427,6 +427,119 @@ local function showPopup(message, color)
 end
 
 --========================================================--
+-- [ITEM COUNTER] VEILSHARD & EMBERCRUX
+--========================================================--
+
+local TRACKED_ITEMS = {
+    { Name = "VEILSHARD", Id = 704 },
+    { Name = "EMBERCRUX", Id = 700 },
+}
+
+-- Panel counter (di atas Frame utama)
+local CounterFrame = Instance.new("Frame")
+CounterFrame.Name = "ItemCounter"
+CounterFrame.Size = UDim2.new(0, 220, 0, 90)
+CounterFrame.Position = UDim2.new(0, 20, 0.5, -115)
+CounterFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+CounterFrame.Active = true
+CounterFrame.Parent = ScreenGui
+
+local CounterCorner = Instance.new("UICorner")
+CounterCorner.CornerRadius = UDim.new(0, 10)
+CounterCorner.Parent = CounterFrame
+
+local CounterStroke = Instance.new("UIStroke")
+CounterStroke.Color = Color3.fromRGB(80, 80, 80)
+CounterStroke.Thickness = 1
+CounterStroke.Parent = CounterFrame
+
+local CounterLayout = Instance.new("UIListLayout")
+CounterLayout.Padding = UDim.new(0, 4)
+CounterLayout.SortOrder = Enum.SortOrder.LayoutOrder
+CounterLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+CounterLayout.Parent = CounterFrame
+
+local CounterPadding = Instance.new("UIPadding")
+CounterPadding.PaddingTop = UDim.new(0, 8)
+CounterPadding.PaddingBottom = UDim.new(0, 8)
+CounterPadding.Parent = CounterFrame
+
+local itemLabels = {}
+
+for i, item in ipairs(TRACKED_ITEMS) do
+    local row = Instance.new("Frame")
+    row.Name = "Row_" .. item.Name
+    row.Size = UDim2.new(1, -16, 0, 32)
+    row.BackgroundTransparency = 1
+    row.LayoutOrder = i
+    row.Parent = CounterFrame
+
+    local nameLbl = Instance.new("TextLabel")
+    nameLbl.Size = UDim2.new(0.6, 0, 1, 0)
+    nameLbl.BackgroundTransparency = 1
+    nameLbl.Text = item.Name
+    nameLbl.TextColor3 = Color3.fromRGB(180, 220, 255)
+    nameLbl.TextSize = 13
+    nameLbl.Font = Enum.Font.GothamBold
+    nameLbl.TextXAlignment = Enum.TextXAlignment.Left
+    nameLbl.Parent = row
+
+    local countLbl = Instance.new("TextLabel")
+    countLbl.Size = UDim2.new(0.4, 0, 1, 0)
+    countLbl.Position = UDim2.new(0.6, 0, 0, 0)
+    countLbl.BackgroundTransparency = 1
+    countLbl.Text = "0"
+    countLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    countLbl.TextSize = 15
+    countLbl.Font = Enum.Font.GothamBold
+    countLbl.TextXAlignment = Enum.TextXAlignment.Right
+    countLbl.Parent = row
+
+    itemLabels[item.Id] = countLbl
+end
+
+-- Ambil jumlah item dari inventory
+local function getItemCount(itemId)
+    if not Util or not data then return 0 end
+    local ok, item = pcall(function()
+        return Util:GetItemFromInventory(data, function(it)
+            return it.Id == itemId
+        end, "Items") or Util:GetItemFromInventory(data, function(it)
+            return it.Id == itemId
+        end, "Gears")
+    end)
+    if not ok or not item then return 0 end
+    return item.Quantity or item.Amount or 0
+end
+
+-- Update semua counter
+local function updateItemCounters()
+    for _, item in ipairs(TRACKED_ITEMS) do
+        local lbl = itemLabels[item.Id]
+        if lbl then
+            local qty = getItemCount(item.Id)
+            lbl.Text = tostring(qty)
+        end
+    end
+end
+
+-- Real-time via Replion OnChanged (kalau ada)
+if data and typeof(data.OnChanged) == "function" then
+    data.OnChanged:Connect(function()
+        updateItemCounters()
+    end)
+end
+
+-- Fallback polling tiap 1 detik
+task.spawn(function()
+    updateItemCounters()
+    while true do
+        task.wait(1)
+        updateItemCounters()
+    end
+end)
+
+--========================================================--
 -- [AUTO EQUIP] SETUP PICKAXE
 --========================================================--
 
