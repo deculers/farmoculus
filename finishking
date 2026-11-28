@@ -426,58 +426,89 @@ local function showPopup(message, color)
     end)
 end
 
---========================================================--
--- [ITEM COUNTER] VEILSHARD & EMBERCRUX
---========================================================--
+-- ============================================================
+-- VEILSHARD & EMBERCRUX INVENTORY COUNTER
+-- ============================================================
 
-local TRACKED_ITEMS = {
-    { Name = "VEILSHARD", Id = 704 },
-    { Name = "EMBERCRUX", Id = 700 },
+local Players          = game:GetService("Players")
+local RS               = game:GetService("ReplicatedStorage")
+local CoreGui          = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+
+local Player = Players.LocalPlayer
+
+-- Cegah UI ganda
+if CoreGui:FindFirstChild("MaterialCounter") then
+    CoreGui.MaterialCounter:Destroy()
+end
+
+-- Replion
+local Packages = RS:WaitForChild("Packages")
+local Replion  = require(Packages:WaitForChild("Replion"))
+local Data     = Replion.Client:WaitReplion("Data")
+
+-- Item ID
+local ITEMS = {
+    [704] = "VEILSHARD",
+    [700] = "EMBERCRUX",
 }
 
--- Panel counter (di atas Frame utama)
-local CounterFrame = Instance.new("Frame")
-CounterFrame.Name = "ItemCounter"
-CounterFrame.Size = UDim2.new(0, 220, 0, 90)
-CounterFrame.Position = UDim2.new(0, 20, 0.5, -115)
-CounterFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-CounterFrame.Active = true
-CounterFrame.Parent = ScreenGui
+local counts = {
+    VEILSHARD = 0,
+    EMBERCRUX = 0,
+}
 
-local CounterCorner = Instance.new("UICorner")
-CounterCorner.CornerRadius = UDim.new(0, 10)
-CounterCorner.Parent = CounterFrame
+--========================================================--
+-- GUI (style sama seperti Crystal Depths Auto Mine)
+--========================================================--
 
-local CounterStroke = Instance.new("UIStroke")
-CounterStroke.Color = Color3.fromRGB(80, 80, 80)
-CounterStroke.Thickness = 1
-CounterStroke.Parent = CounterFrame
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MaterialCounter"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = CoreGui
 
-local CounterLayout = Instance.new("UIListLayout")
-CounterLayout.Padding = UDim.new(0, 4)
-CounterLayout.SortOrder = Enum.SortOrder.LayoutOrder
-CounterLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-CounterLayout.Parent = CounterFrame
+local Frame = Instance.new("Frame")
+Frame.Name = "Counter"
+Frame.Size = UDim2.new(0, 220, 0, 90)
+Frame.Position = UDim2.new(0, 20, 0.5, -115)   -- di atas UI utama
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Frame.Active = true
+Frame.Parent = ScreenGui
 
-local CounterPadding = Instance.new("UIPadding")
-CounterPadding.PaddingTop = UDim.new(0, 8)
-CounterPadding.PaddingBottom = UDim.new(0, 8)
-CounterPadding.Parent = CounterFrame
+local FrameCorner = Instance.new("UICorner")
+FrameCorner.CornerRadius = UDim.new(0, 10)
+FrameCorner.Parent = Frame
 
-local itemLabels = {}
+local FrameStroke = Instance.new("UIStroke")
+FrameStroke.Color = Color3.fromRGB(80, 80, 80)
+FrameStroke.Thickness = 1
+FrameStroke.Parent = Frame
 
-for i, item in ipairs(TRACKED_ITEMS) do
+-- Layout list
+local ListLayout = Instance.new("UIListLayout")
+ListLayout.Padding = UDim.new(0, 4)
+ListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+ListLayout.Parent = Frame
+
+local Padding = Instance.new("UIPadding")
+Padding.PaddingTop = UDim.new(0, 8)
+Padding.PaddingBottom = UDim.new(0, 8)
+Padding.Parent = Frame
+
+-- Fungsi bikin satu baris (nama kiri, angka kanan)
+local function createRow(name, order)
     local row = Instance.new("Frame")
-    row.Name = "Row_" .. item.Name
+    row.Name = "Row_" .. name
     row.Size = UDim2.new(1, -16, 0, 32)
     row.BackgroundTransparency = 1
-    row.LayoutOrder = i
-    row.Parent = CounterFrame
+    row.LayoutOrder = order
+    row.Parent = Frame
 
     local nameLbl = Instance.new("TextLabel")
     nameLbl.Size = UDim2.new(0.6, 0, 1, 0)
     nameLbl.BackgroundTransparency = 1
-    nameLbl.Text = item.Name
+    nameLbl.Text = name
     nameLbl.TextColor3 = Color3.fromRGB(180, 220, 255)
     nameLbl.TextSize = 13
     nameLbl.Font = Enum.Font.GothamBold
@@ -495,49 +526,79 @@ for i, item in ipairs(TRACKED_ITEMS) do
     countLbl.TextXAlignment = Enum.TextXAlignment.Right
     countLbl.Parent = row
 
-    itemLabels[item.Id] = countLbl
+    return countLbl
 end
 
--- Ambil jumlah item dari inventory
-local function getItemCount(itemId)
-    if not Util or not data then return 0 end
-    local ok, item = pcall(function()
-        return Util:GetItemFromInventory(data, function(it)
-            return it.Id == itemId
-        end, "Items") or Util:GetItemFromInventory(data, function(it)
-            return it.Id == itemId
-        end, "Gears")
-    end)
-    if not ok or not item then return 0 end
-    return item.Quantity or item.Amount or 0
-end
+local VeilLabel  = createRow("VEILSHARD", 1)
+local EmberLabel = createRow("EMBERCRUX", 2)
 
--- Update semua counter
-local function updateItemCounters()
-    for _, item in ipairs(TRACKED_ITEMS) do
-        local lbl = itemLabels[item.Id]
-        if lbl then
-            local qty = getItemCount(item.Id)
-            lbl.Text = tostring(qty)
-        end
-    end
-end
-
--- Real-time via Replion OnChanged (kalau ada)
-if data and typeof(data.OnChanged) == "function" then
-    data.OnChanged:Connect(function()
-        updateItemCounters()
-    end)
-end
-
--- Fallback polling tiap 1 detik
-task.spawn(function()
-    updateItemCounters()
-    while true do
-        task.wait(1)
-        updateItemCounters()
+-- Drag support (sama seperti UI utama)
+local dragging, dragStart, startPos
+Frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging   = true
+        dragStart  = input.Position
+        startPos   = Frame.Position
     end
 end)
+Frame.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        Frame.Position = UDim2.new(
+            startPos.X.Scale, startPos.X.Offset + delta.X,
+            startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+--========================================================--
+-- BACA INVENTORY (logika kamu tetap)
+--========================================================--
+
+local function updateInventory()
+    local newCounts = {
+        VEILSHARD = 0,
+        EMBERCRUX = 0,
+    }
+
+    local ok, inventory = pcall(function()
+        return Data:GetExpect({ "Inventory", "Items" })
+    end)
+
+    if not ok or type(inventory) ~= "table" then
+        return
+    end
+
+    for _, item in ipairs(inventory) do
+        local id   = tonumber(item.Id)
+        local name = ITEMS[id]
+        if name then
+            newCounts[name] += tonumber(item.Quantity) or 1
+        end
+    end
+
+    counts = newCounts
+    VeilLabel.Text  = tostring(counts.VEILSHARD)
+    EmberLabel.Text = tostring(counts.EMBERCRUX)
+end
+
+task.spawn(function()
+    while ScreenGui.Parent do
+        updateInventory()
+        task.wait(1)
+    end
+end)
+
+updateInventory()
+
+print("[COUNTER] Veilshard & Embercrux aktif")
 
 --========================================================--
 -- [AUTO EQUIP] SETUP PICKAXE
