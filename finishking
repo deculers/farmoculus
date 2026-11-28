@@ -510,7 +510,7 @@ local function createRow(name, order)
     nameLbl.BackgroundTransparency = 1
     nameLbl.Text = name
     nameLbl.TextColor3 = Color3.fromRGB(180, 220, 255)
-    nameLbl.TextSize = 13
+    nameLbl.TextSize = 20
     nameLbl.Font = Enum.Font.GothamBold
     nameLbl.TextXAlignment = Enum.TextXAlignment.Left
     nameLbl.Parent = row
