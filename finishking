@@ -521,7 +521,7 @@ local function createRow(name, order)
     countLbl.BackgroundTransparency = 1
     countLbl.Text = "0"
     countLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
-    countLbl.TextSize = 15
+    countLbl.TextSize = 25
     countLbl.Font = Enum.Font.GothamBold
     countLbl.TextXAlignment = Enum.TextXAlignment.Right
     countLbl.Parent = row
